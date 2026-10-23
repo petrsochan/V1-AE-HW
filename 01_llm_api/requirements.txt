@@ -1,0 +1,9 @@
+openai>=1.40
+anthropic>=0.40
+pydantic>=2.6
+python-dotenv>=1.0
+httpx>=0.27
+tzdata>=2024.1  # databáze časových pásem pro Windows (zoneinfo)
+
+# vývoj / testy
+pytest>=8.0

@@ -1,0 +1,25 @@
+{
+  "description": "Největší česká města – ilustrační data (počet obyvatel přibližně k 1. 1. 2024, rozloha v km²).",
+  "cities": [
+    {"name": "Praha", "region": "Hlavní město Praha", "population": 1384732, "area_km2": 496.2},
+    {"name": "Brno", "region": "Jihomoravský", "population": 400566, "area_km2": 230.2},
+    {"name": "Ostrava", "region": "Moravskoslezský", "population": 283187, "area_km2": 214.2},
+    {"name": "Plzeň", "region": "Plzeňský", "population": 185599, "area_km2": 137.7},
+    {"name": "Liberec", "region": "Liberecký", "population": 107982, "area_km2": 106.1},
+    {"name": "Olomouc", "region": "Olomoucký", "population": 102293, "area_km2": 103.4},
+    {"name": "České Budějovice", "region": "Jihočeský", "population": 97410, "area_km2": 55.6},
+    {"name": "Hradec Králové", "region": "Královéhradecký", "population": 93905, "area_km2": 105.7},
+    {"name": "Pardubice", "region": "Pardubický", "population": 92362, "area_km2": 82.7},
+    {"name": "Ústí nad Labem", "region": "Ústecký", "population": 91982, "area_km2": 93.9},
+    {"name": "Zlín", "region": "Zlínský", "population": 74255, "area_km2": 102.8},
+    {"name": "Havířov", "region": "Moravskoslezský", "population": 69862, "area_km2": 32.1},
+    {"name": "Kladno", "region": "Středočeský", "population": 69337, "area_km2": 36.9},
+    {"name": "Most", "region": "Ústecký", "population": 63900, "area_km2": 86.9},
+    {"name": "Opava", "region": "Moravskoslezský", "population": 55571, "area_km2": 90.6},
+    {"name": "Frýdek-Místek", "region": "Moravskoslezský", "population": 54216, "area_km2": 51.6},
+    {"name": "Jihlava", "region": "Vysočina", "population": 53537, "area_km2": 87.9},
+    {"name": "Karviná", "region": "Moravskoslezský", "population": 49739, "area_km2": 57.5},
+    {"name": "Teplice", "region": "Ústecký", "population": 49504, "area_km2": 23.8},
+    {"name": "Děčín", "region": "Ústecký", "population": 47414, "area_km2": 117.7}
+  ]
+}
