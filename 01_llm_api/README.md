@@ -15,7 +15,7 @@ flowchart TD
     D -- ano --> P[Parsování JSON argumentů]
     P --> V[Validace – Pydantic]
     V --> E["Spuštění nástroje / nástrojů<br/>(nezávislé paralelně)"]
-    E --> R["Výsledek nebo chyba<br/>jako zpráva role=&quot;tool&quot;<br/>se stejným tool_call_id"]
+    E --> R["Výsledek nebo chyba<br/>jako zpráva s rolí tool<br/>se stejným tool_call_id"]
     R --> L
 ```
 
