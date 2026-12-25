@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Domovník – tři agenti</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --ink:#1d2433; --muted:#667085; --line:#e3e6eb; --accent:#2f5bd3; --ok:#1f8a4c; --err:#c0362c; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--ink); }
+  main { max-width: 860px; margin: 32px auto; padding: 0 16px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  .sub { color: var(--muted); margin: 0 0 20px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:18px; margin-bottom:16px; }
+  label { font-weight:600; display:block; margin-bottom:6px; }
+  textarea { width:100%; min-height:80px; padding:10px; border:1px solid var(--line); border-radius:8px; font:inherit; resize:vertical; }
+  .buttons { display:grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap:10px; margin-top:12px; }
+  button.agent { text-align:left; padding:10px 12px; border:1px solid var(--line); border-radius:8px; background:#fff; cursor:pointer; font:inherit; }
+  button.agent:hover:not(:disabled) { border-color: var(--accent); }
+  button.agent:disabled { opacity:.55; cursor:default; }
+  button.agent.active { border-color: var(--accent); box-shadow: 0 0 0 2px #2f5bd333; }
+  button.agent b { display:block; }
+  button.agent small { color:var(--muted); }
+  .followup { margin-top:10px; font-size:14px; display:flex; gap:6px; align-items:center; }
+  .followup input:disabled + span { color: var(--muted); }
+  .chip.sub { margin-left: 14px; }
+  #table table { border-collapse: collapse; width: 100%; margin-top: 10px; font-size: 14px; }
+  #table th, #table td { border-bottom: 1px solid var(--line); padding: 6px 8px; text-align: left; vertical-align: top; }
+  #table th { color: var(--muted); font-weight: 600; }
+  .badge { display:inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; background:#eef1f6; white-space: nowrap; }
+  .badge.s-vyřešeno { background:#e3f4ea; color:#1f6b3e; } .badge.s-zamítnuto { background:#f3e6e6; color:#7a1f17; }
+  .badge.s-čeká { background:#fdf3dc; color:#7a5a00; } .badge.s-v { background:#e4ecfb; color:#2f4f9e; }
+  .status { font-size:13px; color:var(--muted); margin-top:10px; }
+  .dot { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:4px; background:#aaa; }
+  .dot.up { background: var(--ok); } .dot.down { background: var(--err); }
+  #answer { white-space: pre-wrap; min-height: 60px; }
+  #answer:empty::before { content: "Odpověď se zobrazí tady, průběžně jak ji agent píše."; color: var(--muted); }
+  .error { background:#fdecea; border:1px solid #f5c2bd; color:#7a1f17; border-radius:8px; padding:10px 12px; margin-top:12px; display:none; }
+  .tools { margin-top:12px; display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+  .tools .title { font-weight:600; margin-right:4px; }
+  .chip { font-size:13px; border:1px solid var(--line); border-radius:999px; padding:2px 10px; background:#fafbfc; }
+  .chip.ok { border-color:#b7dfc6; } .chip.err { border-color:#f5c2bd; background:#fdecea; }
+  .chip small { color: var(--muted); }
+  .meta { margin-top:10px; font-size:13px; color:var(--muted); }
+  #answer.md { white-space: normal; }
+  #answer table { border-collapse: collapse; margin: 8px 0; }
+  #answer th, #answer td { border: 1px solid var(--line); padding: 4px 8px; text-align: left; }
+  #answer code { background: #f0f2f5; padding: 1px 4px; border-radius: 4px; }
+</style>
+<!-- Markdown odpovědi; bez internetu se odpověď ukáže jako prostý text -->
+<script src="https://cdn.jsdelivr.net/npm/marked@15/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dompurify@3/dist/purify.min.js"></script>
+</head>
+<body>
+<main>
+  <h1>Domovník – asistenti správy domu</h1>
+  <p class="sub">Každé tlačítko spustí jiného agenta z <code>.claude/agents/</code>. Agenta vybírá aplikace, ne model.</p>
+
+  <section class="card">
+    <label for="prompt">Dotaz</label>
+    <textarea id="prompt" placeholder="Např. Kape mi kohoutek v kuchyni, kdo platí opravu?"></textarea>
+    <div class="buttons" id="buttons"></div>
+    <label class="followup"><input type="checkbox" id="structured"><span id="structuredLabel">Stav závad jako tabulka (strukturovaný výstup)</span></label>
+    <label class="followup"><input type="checkbox" id="followup" disabled><span id="followupLabel">Navázat na předchozí odpověď (po první odpovědi)</span></label>
+    <div class="status" id="health">Kontroluji MCP server…</div>
+  </section>
+
+  <section class="card">
+    <label>Odpověď <span id="who" style="font-weight:400;color:var(--muted)"></span></label>
+    <div id="answer"></div>
+    <div id="table"></div>
+    <div class="error" id="error"></div>
+    <div class="tools" id="tools"><span class="title">Nástroje:</span><span id="toolsEmpty" style="color:var(--muted)">–</span></div>
+    <div class="meta" id="meta"></div>
+  </section>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let running = false;
+let answerText = "";
+let lastRun = null;   // {button, label, session_id} poslední dokončené odpovědi
+
+function renderAnswer() {
+  const el = $("answer");
+  if (window.marked && window.DOMPurify) {
+    el.classList.add("md");
+    el.innerHTML = DOMPurify.sanitize(marked.parse(answerText));
+  } else {
+    el.textContent = answerText;
+  }
+}
+
+async function loadAgents() {
+  const agents = await (await fetch("/api/agents")).json();
+  const withTable = agents.filter(a => a.structured).map(a => `${a.button}. ${a.label}`);
+  $("structuredLabel").textContent = `Stav závad jako tabulka (strukturovaný výstup, jen ${withTable.join(", ")})`;
+  for (const a of agents) {
+    const b = document.createElement("button");
+    b.className = "agent"; b.dataset.button = a.button;
+    b.innerHTML = `<b>${a.button}. ${a.label}</b><small>${a.hint}${a.model.includes("lokálně") ? " · " + escapeHtml(a.model) : ""}</small>`;
+    b.title = `Agent ${a.agent} · model: ${a.model} · tools: ${a.tools.join(", ")}`;
+    b.onclick = () => run(a);
+    $("buttons").appendChild(b);
+  }
+}
+
+async function loadHealth() {
+  try {
+    const h = await (await fetch("/api/health")).json();
+    const parts = Object.entries(h.mcp).map(([name, up]) =>
+      `<span class="dot ${up ? "up" : "down"}"></span>MCP ${name}: ${up ? "běží" : "neběží"}`);
+    if (h.local_model) parts.push(`<span class="dot ${h.local_model.up ? "up" : "down"}"></span>lokální model ${escapeHtml(h.local_model.model)}: ${h.local_model.up ? "běží" : "neběží"}`);
+    if (!h.api_key) parts.push("⚠ ANTHROPIC_API_KEY není nastavený (použije se přihlášení Claude Code)");
+    $("health").innerHTML = parts.join(" · ");
+  } catch { $("health").textContent = "Backend neodpovídá."; }
+}
+
+function setRunning(on, button) {
+  running = on;
+  const follow = $("followup").checked && lastRun;
+  document.querySelectorAll("button.agent").forEach(b => {
+    // při navazování lze pokračovat jen u stejného agenta
+    b.disabled = on || (follow && b.dataset.button !== lastRun.button);
+    b.classList.toggle("active", on && b.dataset.button === button);
+  });
+  $("followup").disabled = on || !lastRun;
+}
+
+function updateFollowup() {
+  $("followupLabel").textContent = lastRun
+    ? `Navázat na předchozí odpověď (${lastRun.button}. ${lastRun.label}, stejná session)`
+    : "Navázat na předchozí odpověď (po první odpovědi)";
+  if (!lastRun) $("followup").checked = false;
+  setRunning(running);
+}
+
+function showError(msg) { const e = $("error"); e.style.display = "block"; e.textContent += (e.textContent ? "\n" : "") + msg; }
+
+function addTool(ev) {
+  $("toolsEmpty").style.display = "none";
+  const c = document.createElement("span");
+  c.className = "chip" + (ev.sub ? " sub" : ""); c.id = "tool-" + ev.id;
+  c.innerHTML = `${escapeHtml(ev.name)}${ev.summary ? ` <small>${escapeHtml(ev.summary)}</small>` : ""}`;
+  $("tools").appendChild(c);
+}
+
+function toolResult(ev) {
+  const c = $("tool-" + ev.id);
+  if (!c) return;
+  c.classList.add(ev.ok ? "ok" : "err");
+  if (!ev.ok) { c.title = ev.message; c.innerHTML += " ✗"; }
+}
+
+function renderTable(data) {
+  const cell = (v) => v === null || v === undefined || v === "" ? '<span style="color:var(--muted)">–</span>' : escapeHtml(String(v));
+  const rows = (data.repairs || []).map(r => `<tr>
+    <td><b>${cell(r.ticket_id)}</b></td><td>${cell(r.unit_id)}</td><td>${cell(r.description)}</td>
+    <td><span class="badge s-${escapeHtml(r.status.split(" ")[0])}">${cell(r.status)}</span></td>
+    <td>${cell(r.technician)}</td><td>${cell(r.scheduled_for)}</td><td>${cell(r.payer)}</td>
+    <td>${r.cost_czk == null ? cell(null) : r.cost_czk.toLocaleString("cs-CZ") + " Kč"}</td></tr>`).join("");
+  $("table").innerHTML = `<p>${data.found ? "" : "⚠ "}${cell(data.summary)}</p>` + (rows ? `<table>
+    <tr><th>Závada</th><th>Byt</th><th>Popis</th><th>Stav</th><th>Řemeslník</th><th>Termín</th><th>Platí</th><th>Cena</th></tr>${rows}</table>` : "");
+}
+
+function escapeHtml(s) { return s.replace(/[&<>"]/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch])); }
+
+function handle(ev) {
+  switch (ev.type) {
+    case "start": $("who").textContent = `– ${ev.label} (${ev.agent})${ev.resumed ? " · navazuje" : ""}`; break;
+    case "init": $("meta").textContent = `Model: ${ev.model}`; break;
+    case "text": answerText += ev.text; renderAnswer(); break;
+    case "tool": addTool(ev); break;
+    case "table": renderTable(ev.data); break;
+    case "tool_result": toolResult(ev); break;
+    case "error": showError(ev.message); break;
+    case "warning": showError("⚠ " + ev.message); break;
+    case "info": $("meta").textContent = ev.message; break;
+    case "done": {
+      if (ev.session_id) lastRun = {button: currentButton.button, label: currentButton.label, session_id: ev.session_id};
+      const cost = ev.local ? "lokálně, zdarma" : ev.cost_usd != null ? `$${ev.cost_usd.toFixed(4)}` : "?";
+      $("meta").textContent = `${$("meta").textContent} · ${ev.turns} kol · ${(ev.duration_ms/1000).toFixed(1)} s · ${cost}`
+        + (ev.denied && ev.denied.length ? ` · zamítnuto: ${ev.denied.join(", ")}` : "");
+      break;
+    }
+  }
+}
+
+async function run(agent) {
+  if (running) return;
+  const prompt = $("prompt").value.trim();
+  if (!prompt) { $("prompt").focus(); return; }
+  const follow = $("followup").checked && lastRun && lastRun.button === agent.button;
+  if (follow) { answerText += `\n\n---\n\n**Vy:** ${prompt}\n\n`; renderAnswer(); }
+  else { answerText = ""; $("answer").innerHTML = ""; $("answer").classList.remove("md"); }
+  currentButton = agent;
+  $("table").innerHTML = "";
+  const structured = $("structured").checked && agent.structured;
+  $("error").textContent = ""; $("error").style.display = "none";
+  $("meta").textContent = ""; $("who").textContent = "";
+  document.querySelectorAll("#tools .chip").forEach(c => c.remove()); $("toolsEmpty").style.display = "";
+  setRunning(true, agent.button);
+  try {
+    const res = await fetch(`/api/run/${agent.button}`, {
+      method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({prompt, session_id: follow ? lastRun.session_id : null, structured}),
+    });
+    if (!res.ok) { showError(`Server vrátil ${res.status}: ${await res.text()}`); return; }
+    const reader = res.body.getReader(); const dec = new TextDecoder(); let buf = "";
+    for (;;) {
+      const {value, done} = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, {stream: true});
+      let nl;
+      while ((nl = buf.indexOf("\n")) >= 0) {
+        const line = buf.slice(0, nl).trim(); buf = buf.slice(nl + 1);
+        if (line) handle(JSON.parse(line));
+      }
+    }
+  } catch (e) {
+    showError(`Spojení s backendem selhalo: ${e.message}`);
+  } finally {
+    setRunning(false); updateFollowup(); loadHealth();
+  }
+}
+
+let currentButton = null;
+$("followup").onchange = () => setRunning(false);
+loadAgents(); loadHealth();
+</script>
+</body>
+</html>

@@ -1,0 +1,18 @@
+{
+  "name": "domovnik-marketplace",
+  "owner": {
+    "name": "Domovník – domácí úkol 09"
+  },
+  "metadata": {
+    "description": "Marketplace s pluginem domovnik (agenti, skill a hooky z .claude/ tohoto repozitáře)"
+  },
+  "plugins": [
+    {
+      "name": "domovnik",
+      "source": "./plugins/domovnik",
+      "description": "Asistenti správy nájemních domů: poradce nad dokumenty, evidence závad přes MCP, oznámení podle šablony a dispečer.",
+      "version": "1.2.0",
+      "category": "productivity"
+    }
+  ]
+}

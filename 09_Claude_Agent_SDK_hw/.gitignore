@@ -1,0 +1,19 @@
+# tajemství
+.env
+.env.*
+!.env.example
+
+# lokální nastavení Claude Code (osobní povolení, nepatří do repa)
+.claude/settings.local.json
+
+# prostředí a cache
+.venv/
+__pycache__/
+.pytest_cache/
+
+# generovaná data a výstupy agentů
+data/repairs.db
+out/*
+!out/.gitkeep
+logs/*
+!logs/.gitkeep

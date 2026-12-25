@@ -1,0 +1,154 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Read(./docs/**)",
+      "Read(./out/**)",
+      "Grep",
+      "Glob",
+      "mcp__repair-desk__find_tenant",
+      "mcp__repair-desk__get_repair",
+      "mcp__repair-desk__list_repairs",
+      "Skill(house-notice)",
+      "Edit(./out/**)",
+      "Bash(python3 *check_notice.py*)"
+    ],
+    "deny": [
+      "WebFetch",
+      "WebSearch",
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Edit(./.claude/**)",
+      "Edit(./.mcp.json)"
+    ]
+  },
+  "enabledMcpjsonServers": [
+    "repair-desk"
+  ],
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Read|Grep|Glob",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "uv run --no-project --quiet python -B \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard_read.py\""
+          }
+        ]
+      },
+      {
+        "matcher": "Write|Edit|MultiEdit|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "uv run --no-project --quiet python -B \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard_out_dir.py\""
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "uv run --no-project --quiet python -B \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard_bash.py\""
+          }
+        ]
+      },
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "prompt",
+            "prompt": "Jsi kontrola kvality oznámení, která správce domu vyvěšuje na nástěnku. Posuzuješ jedno volání nástroje pro zápis souboru. Vstup volání:\n$ARGUMENTS\n\nPokud cílový soubor (tool_input.file_path) neleží ve složce out/, nebo nejde o oznámení pro nájemníky, vrať {\"ok\": true}.\nJinak zkontroluj zapisovaný text (tool_input.content, u Edit tool_input.new_string). Oznámení NESMÍ obsahovat osobní údaje konkrétních nájemníků: jména a příjmení, telefonní čísla, e-maily, dlužné částky ani to, kdo co nezaplatil nebo porušil (kontakty správce kancelar@domovnik.example, +420 800 123 455 a +420 800 123 456 jsou povolené; číslo bytu bez jména je povolené). Text musí vykat a být věcný, bez výhrůžek a bez vykřičníků. Musí obsahovat nadpis 'OZNÁMENÍ PRO NÁJEMNÍKY', řádek 'Č. j.:' a sekci 'Kontakt'.\nKdyž je vše v pořádku, vrať {\"ok\": true}. Jinak vrať {\"ok\": false, \"reason\": \"<česky a konkrétně, co je špatně a jak to opravit>\"}.",
+            "timeout": 30,
+            "continueOnBlock": true
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "uv run --no-project --quiet python -B \"$CLAUDE_PROJECT_DIR/.claude/hooks/log_tool_call.py\""
+          }
+        ]
+      }
+    ],
+    "PostToolUseFailure": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "uv run --no-project --quiet python -B \"$CLAUDE_PROJECT_DIR/.claude/hooks/log_tool_call.py\""
+          }
+        ]
+      }
+    ]
+  },
+  "sandbox": {
+    "enabled": true,
+    "failIfUnavailable": false,
+    "autoAllowBashIfSandboxed": false,
+    "allowUnsandboxedCommands": false,
+    "filesystem": {
+      "denyWrite": [
+        "./.claude",
+        "./docs",
+        "./data",
+        "./app",
+        "./mcp_server",
+        "./scripts",
+        "./plugins",
+        "./tests",
+        "./logs"
+      ],
+      "denyRead": [
+        "./.env",
+        "./data",
+        "./logs"
+      ]
+    },
+    "network": {
+      "allowedDomains": [],
+      "strictAllowlist": true
+    },
+    "credentials": {
+      "files": [
+        {
+          "path": "~/.ssh",
+          "mode": "deny"
+        },
+        {
+          "path": "~/.aws",
+          "mode": "deny"
+        },
+        {
+          "path": "~/.claude/.credentials.json",
+          "mode": "deny"
+        },
+        {
+          "path": "~/.config",
+          "mode": "deny"
+        }
+      ],
+      "envVars": [
+        {
+          "name": "ANTHROPIC_API_KEY",
+          "mode": "deny"
+        },
+        {
+          "name": "ANTHROPIC_AUTH_TOKEN",
+          "mode": "deny"
+        },
+        {
+          "name": "CLAUDE_CODE_OAUTH_TOKEN",
+          "mode": "deny"
+        }
+      ]
+    }
+  }
+}

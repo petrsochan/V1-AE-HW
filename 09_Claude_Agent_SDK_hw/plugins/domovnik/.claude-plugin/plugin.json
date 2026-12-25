@@ -1,0 +1,15 @@
+{
+  "name": "domovnik",
+  "version": "1.2.0",
+  "description": "Asistenti správy nájemních domů: poradce nad dokumenty, evidence závad přes MCP, oznámení pro nájemníky podle firemní šablony a dispečer, který vybere správného agenta.",
+  "author": {
+    "name": "Domovník – domácí úkol 09"
+  },
+  "keywords": [
+    "property-management",
+    "agents",
+    "skills",
+    "hooks",
+    "czech"
+  ]
+}

@@ -1,0 +1,27 @@
+[project]
+name = "domovnik-agents"
+version = "0.1.0"
+description = "Tři agenti Claude Code (dokumenty, MCP evidence závad, oznámení podle skillu) spouštění z webu přes Claude Agent SDK"
+readme = "README.md"
+requires-python = ">=3.12,<3.14"
+dependencies = [
+    "claude-agent-sdk==0.2.202",
+    "fastapi>=0.115",
+    "uvicorn>=0.32",
+    "fastmcp==4.1.0",
+    "httpx>=0.28",
+    "python-dotenv>=1.1",
+]
+
+[dependency-groups]
+dev = ["pytest>=8.3", "pytest-asyncio>=0.24"]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+markers = ["live: volá skutečné API Anthropic (stojí peníze, vyžaduje ANTHROPIC_API_KEY a běžící MCP server)"]
+addopts = "-m 'not live'"

@@ -1,0 +1,4 @@
+[
+  {"id": "A", "name": "Dům A – Korunní", "address": "Korunní 12, 120 00 Praha 2", "heating": "etážový plynový kotel v každém bytě", "lease_doc": "najemni-smlouva-dum-a"},
+  {"id": "B", "name": "Dům B – Táborská", "address": "Táborská 45, 615 00 Brno", "heating": "centrální vytápění domu", "lease_doc": "najemni-smlouva-dum-b"}
+]
