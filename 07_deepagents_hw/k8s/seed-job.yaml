@@ -1,0 +1,26 @@
+# Jednorázová práce: schéma + testovací data + ingest dokumentů do pgvector.
+# Job (ne Deployment): proběhne a skončí. Je idempotentní, takže opakované spuštění
+# (deploy.sh ho při každém nasazení pustí znovu) nic nezdvojí.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: seed
+spec:
+  backoffLimit: 6                 # Postgres může startovat déle - seed čeká a zkouší znovu
+  activeDeadlineSeconds: 900
+  template:
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: seed
+          image: localhost/repairs-mcp:1.0
+          imagePullPolicy: IfNotPresent
+          command: ["/app/.venv/bin/python", "seed.py"]
+          envFrom:
+            - configMapRef:
+                name: repairs-config
+            - secretRef:
+                name: repairs-secrets
+          securityContext:
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false

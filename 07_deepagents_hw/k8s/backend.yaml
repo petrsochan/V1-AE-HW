@@ -1,0 +1,53 @@
+# Backend: chat nájemníka, schvalování správcem, LangGraph workflow s agenty.
+# Deployment (ne Job): nájemníci píšou kdykoli, server musí běžet stále. Čekání na
+# schválení (hodiny) nedrží žádný pod - je to interrupt uložený v Postgresu.
+# 2 repliky: kterýkoli pod obslouží kteroukoli zprávu; advisory lock v Postgresu
+# zajistí, že jedno hlášení zpracovává v jednu chvíli jen jeden pod.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: backend
+  template:
+    metadata:
+      labels:
+        app: backend
+    spec:
+      terminationGracePeriodSeconds: 60   # rozběhnutý krok agenta má čas doběhnout
+      containers:
+        - name: backend
+          image: localhost/repairs-app:1.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8000
+          envFrom:
+            - configMapRef:
+                name: repairs-config
+            - secretRef:
+                name: repairs-secrets
+          readinessProbe:
+            httpGet:
+              path: /api/health
+              port: 8000
+            periodSeconds: 5
+          resources:
+            requests: {cpu: 100m, memory: 256Mi}
+            limits: {memory: 768Mi}        # model běží jinde - agent sám je malý
+          securityContext:
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: backend
+spec:
+  selector:
+    app: backend
+  ports:
+    - port: 80
+      targetPort: 8000

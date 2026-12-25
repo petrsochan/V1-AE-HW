@@ -1,0 +1,24 @@
+[project]
+name = "repairs-app"
+version = "0.1.0"
+description = "Workflow (LangGraph) pro hlášení závad v nájemních bytech: chat nájemníka, schvalování správcem"
+requires-python = ">=3.12,<3.14"
+dependencies = [
+    "deepagents>=0.7.56",
+    "fastapi>=0.161.1",
+    "httpx>=0.28.1",
+    "langchain-anthropic>=1.0",
+    "langchain[mcp,openai]>=1.4.9",
+    "langgraph>=1.2.20",
+    "langgraph-checkpoint-postgres>=3.2.0",
+    "psycopg[binary,pool]>=3.3.6",
+    "python-dotenv>=1.1.0",
+    "tzdata>=2026.6",
+    "uvicorn>=0.54.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.4.0",
+    "pytest-asyncio>=1.2.0",
+]

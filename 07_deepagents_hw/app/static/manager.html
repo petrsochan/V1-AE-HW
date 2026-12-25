@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Domovník – správce</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --ink:#1d2330; --muted:#6b7385; --line:#e3e6ec; --accent:#2f6fde; --ok:#1e8e5a; --err:#c0392b; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--ink); }
+  header { display:flex; align-items:center; padding:12px 20px; background:var(--card); border-bottom:1px solid var(--line); }
+  header h1 { font-size:17px; margin:0; } header a { margin-left:auto; color:var(--accent); }
+  main { padding:16px 20px; max-width:1100px; margin:auto; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px; margin-bottom:14px; }
+  h2 { font-size:14px; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; }
+  .row { display:flex; gap:16px; flex-wrap:wrap; } .row > div { flex:1; min-width:260px; }
+  ul { margin:4px 0; padding-left:18px; } small { color:var(--muted); }
+  input { font:inherit; padding:6px 8px; border:1px solid var(--line); border-radius:8px; width:100%; margin:8px 0; }
+  button { font:inherit; border-radius:8px; padding:7px 14px; cursor:pointer; border:1px solid; margin-right:6px; }
+  .yes { background:var(--ok); border-color:var(--ok); color:#fff; } .no { background:#fff; border-color:var(--err); color:var(--err); }
+  table { width:100%; border-collapse:collapse; font-size:14px; } td, th { text-align:left; padding:6px; border-bottom:1px solid var(--line); }
+  .brief { border-top:1px solid var(--line); margin-top:12px; padding-top:12px; }
+  .price { font-size:22px; font-weight:700; }
+</style>
+</head>
+<body>
+<header><h1>🏠 Domovník – správce: schvalování oprav nad 5 000 Kč</h1><a href="/">← Chat nájemníka</a></header>
+<main>
+  <h2>Čeká na schválení</h2>
+  <div id="pending"><small>načítám…</small></div>
+  <h2>Všechna hlášení</h2>
+  <div class="card"><table><thead><tr><th>Hlášení</th><th>Nájemník</th><th>Stav</th><th>Závada</th><th>Odhad</th><th>Hradí</th><th>Zakázka</th></tr></thead><tbody id="all"></tbody></table></div>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+const czk = (n) => n == null ? "" : `${n.toLocaleString("cs-CZ")} Kč`;
+
+const ADVICE = {approve: "✅ schválit", ask: "❓ nejdřív doplnit informace", reject: "⛔ neschvalovat, stačí levnější varianta"};
+const list = (items) => `<ul>${items.map(i => `<li>${i}</li>`).join("")}</ul>`;
+
+function briefing(b) {
+  if (!b) return "";
+  if (b.error) return `<div class="brief"><small>Podklad se nepodařilo připravit (${esc(b.error)}). Rozhodnout můžete i bez něj.</small></div>`;
+  return `<div class="brief"><b>Podklad od AI: ${esc(ADVICE[b.recommendation])}</b><p>${esc(b.summary)}</p>
+    <p><b>Historie bytu:</b> ${esc(b.history)}</p>
+    ${b.options.length ? "<b>Varianty</b>" + list(b.options.map(o => `<b>${esc(o.title)}</b> – ${czk(o.estimated_czk)} (${esc(o.craftsman)})<br><small>${esc(o.note)}</small>`)) : ""}
+    ${b.questions.length ? "<b>Před rozhodnutím ověřte</b>" + list(b.questions.map(esc)) : ""}
+    ${b.sources.length ? "<b>Zdroje podkladu</b>" + list(b.sources.map(s => `<small>${esc(s)}</small>`)) : ""}</div>`;
+}
+
+async function load() {
+  if (document.activeElement?.id?.startsWith("note-")) return;  // nepřepsat rozepsanou poznámku
+  const pending = await (await fetch("/api/approvals")).json();
+  $("pending").innerHTML = pending.map(p => { const r = p.request || {}, d = r.decision || {}, a = r.assessment || {};
+    return `<div class="card"><div class="row">
+      <div><b>${p.report_id}</b> · ${esc(r.tenant)} · byt ${esc(r.unit)}<br>${esc(r.summary)}<br><small>řemeslník: ${esc(r.craftsman)}</small>
+        <p><b>Posouzení:</b> ${esc(a.explanation)}<br><small>${esc(d.payer_reason)}</small></p>
+        <b>Zdroje</b><ul>${(r.sources || []).map(s => `<li><small>${esc(s)}</small></li>`).join("")}</ul></div>
+      <div><div class="price">${czk(d.estimated_czk)}</div><small>hradí ${d.payer === "tenant" ? "nájemník" : "pronajímatel"}</small>
+        <ul>${(d.lines || []).map(l => `<li>${esc(l.item)}: ${czk(l.czk)}</li>`).join("")}</ul>
+        <input id="note-${p.report_id}" placeholder="Poznámka (důvod zamítnutí…)">
+        <button class="yes" onclick="decide('${p.report_id}', true)">Schválit</button>
+        <button class="no" onclick="decide('${p.report_id}', false)">Zamítnout</button></div></div>${briefing(p.briefing)}</div>`; }).join("")
+    || `<div class="card"><small>Nic nečeká na schválení.</small></div>`;
+  const all = await (await fetch("/api/reports")).json();
+  $("all").innerHTML = all.map(r => `<tr><td>${r.report_id}</td><td>${r.tenant_id}</td><td>${r.status}</td><td>${esc(r.summary)}</td>
+    <td>${czk(r.estimated_czk)}</td><td>${r.payer || ""}</td><td>${r.work_order_id || ""}</td></tr>`).join("");
+}
+
+async function decide(id, approved) {
+  document.querySelectorAll("button").forEach(b => b.disabled = true);
+  const res = await fetch(`/api/approvals/${id}`, {method: "POST", headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({approved, note: $(`note-${id}`).value, manager: "správce domu"})});
+  if (res.status === 409) alert("Hlášení už nečeká na schválení (rozhodnuto jinde).");
+  else if (!res.ok) alert(`Chyba ${res.status}`);
+  await load();
+}
+load(); setInterval(load, 10000);
+</script>
+</body>
+</html>

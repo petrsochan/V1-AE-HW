@@ -1,0 +1,10 @@
+[
+  {"unit_id": "A-2", "days_ago": 60, "trade": "topenar", "description": "Pravidelný roční servis kotle ThermoLux X24, bez závad", "cost_czk": 1800, "payer": "landlord"},
+  {"unit_id": "A-2", "days_ago": 150, "trade": "instalater", "description": "Výměna sifonu pod umyvadlem", "cost_czk": 750, "payer": "tenant"},
+  {"unit_id": "A-1", "days_ago": 30, "trade": "udrzbar", "description": "Výměna kliky vstupních dveří", "cost_czk": 700, "payer": "tenant"},
+  {"unit_id": "B-2", "days_ago": 20, "trade": "instalater", "description": "Výměna těsnění baterie v koupelně", "cost_czk": 550, "payer": "tenant"},
+  {"unit_id": "B-2", "days_ago": 90, "trade": "elektrikar", "description": "Výměna dvou zásuvek v kuchyni", "cost_czk": 1050, "payer": "tenant"},
+  {"unit_id": "B-4", "days_ago": 200, "trade": "udrzbar", "description": "Seřízení balkonových dveří", "cost_czk": 850, "payer": "tenant"},
+  {"unit_id": "A-4", "days_ago": 340, "trade": "udrzbar", "description": "Seřízení okna v ložnici, dřevěné křídlo napadené vlhkostí", "cost_czk": 850, "payer": "landlord"},
+  {"unit_id": "A-4", "days_ago": 110, "trade": "udrzbar", "description": "Opakované seřízení okna v ložnici a výměna těsnění, křídlo dál netěsní", "cost_czk": 1300, "payer": "landlord"}
+]

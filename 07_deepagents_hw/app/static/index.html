@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Domovník – hlášení závad</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --ink:#1d2330; --muted:#6b7385; --line:#e3e6ec; --accent:#2f6fde; --me:#e8f0ff; --ok:#1e8e5a; --warn:#b26a00; --err:#c0392b; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--ink); }
+  header { display:flex; gap:12px; align-items:center; padding:12px 20px; background:var(--card); border-bottom:1px solid var(--line); flex-wrap:wrap; }
+  header h1 { font-size:17px; margin:0 12px 0 0; }
+  header a { margin-left:auto; color:var(--accent); }
+  select, button, textarea { font:inherit; }
+  button { border:1px solid var(--accent); background:var(--accent); color:#fff; border-radius:8px; padding:7px 14px; cursor:pointer; }
+  button.ghost { background:transparent; color:var(--accent); }
+  button:disabled { opacity:.5; cursor:default; }
+  main { display:grid; grid-template-columns: 240px 1fr 340px; gap:16px; padding:16px 20px; height:calc(100vh - 60px); }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px; overflow:auto; min-height:0; }
+  .reports div { padding:8px; border-radius:8px; cursor:pointer; margin-bottom:4px; }
+  .reports div.active, .reports div:hover { background:var(--me); }
+  .reports small { color:var(--muted); display:block; }
+  #chat { display:flex; flex-direction:column; }
+  #messages { flex:1; overflow:auto; padding:4px; }
+  .msg { max-width:85%; padding:10px 12px; border-radius:12px; margin:8px 0; white-space:pre-wrap; }
+  .msg.tenant { background:var(--me); margin-left:auto; }
+  .msg.assistant { background:#f1f2f5; }
+  .msg .who { font-size:12px; color:var(--muted); margin-bottom:2px; }
+  .notice { color:var(--warn); font-size:13px; margin:6px 0; }
+  form { display:flex; gap:8px; margin-top:8px; }
+  textarea { flex:1; resize:none; height:56px; border:1px solid var(--line); border-radius:8px; padding:8px; }
+  #trace div { font:12px/1.35 ui-monospace, Consolas, monospace; padding:3px 0; border-bottom:1px dashed var(--line); word-break:break-word; }
+  #trace .step { color:var(--accent); font-weight:600; }
+  #trace .err { color:var(--err); }
+  #trace .ok { color:var(--ok); }
+  h2 { font-size:14px; margin:0 0 8px; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; }
+  .badge { font-size:11px; padding:1px 6px; border-radius:6px; background:#eef; color:#335; }
+  @media (max-width: 900px) { main { grid-template-columns:1fr; height:auto; } .card { max-height:none; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>🏠 Domovník – hlášení závad</h1>
+  <label>Přihlášený nájemník: <select id="tenant"></select></label>
+  <button id="new">+ Nové hlášení</button>
+  <a href="/manager">Správce →</a>
+</header>
+<main>
+  <section class="card reports"><h2>Moje hlášení</h2><div id="reports"></div></section>
+  <section class="card" id="chat">
+    <h2 id="title">Vyberte nebo založte hlášení</h2>
+    <div id="messages"></div>
+    <form id="form"><textarea id="text" placeholder="Popište závadu…" disabled></textarea><button id="send" disabled>Odeslat</button></form>
+  </section>
+  <section class="card"><h2>Průběh práce agentů</h2><div id="trace"></div></section>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+let tenant = null, report = null, polling = null;
+
+function esc(s) { return String(s ?? "").replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[c])); }
+
+async function loadTenants() {
+  const list = await (await fetch("/api/tenants")).json();
+  $("tenant").innerHTML = list.map(t => `<option value="${t.id}">${esc(t.name)} – byt ${t.unit_id} (${esc(t.building)})</option>`).join("");
+  tenant = $("tenant").value; loadReports();
+}
+
+async function loadReports() {
+  const list = await (await fetch(`/api/reports?tenant_id=${tenant}`)).json();
+  $("reports").innerHTML = list.map(r => `<div data-id="${r.report_id}" class="${r.report_id === report ? "active" : ""}">
+      ${r.report_id} <span class="badge">${r.status}</span><small>${esc(r.summary || "nové hlášení")}</small></div>`).join("") || "<small>zatím žádné</small>";
+  document.querySelectorAll("#reports div[data-id]").forEach(el => el.onclick = () => openReport(el.dataset.id));
+}
+
+function render(view) {
+  $("title").textContent = `Hlášení ${view.report_id} · ${view.stage || "nové"}`;
+  $("messages").innerHTML = view.messages.map(m => `<div class="msg ${m.role}">${m.role === "assistant" ? `<div class="who">${esc(m.who)}</div>` : ""}${esc(m.text)}</div>`).join("")
+    + (view.waiting?.type === "manager_approval" ? `<div class="notice">⏳ Čeká na schválení správcem – stránka se sama obnoví.</div>` : "")
+    + (view.row?.status === "running" ? `<div class="notice">⏳ Hlášení se zpracovává – stránka se sama obnoví.</div>` : "");
+  $("messages").scrollTop = 1e9;
+  const closed = ["done","rejected","cancelled","emergency","needs_manual"].includes(view.stage);
+  $("text").disabled = $("send").disabled = closed;
+  clearInterval(polling);
+  if (view.waiting?.type === "manager_approval" || view.row?.status === "running") polling = setInterval(() => openReport(report, true), 5000);
+}
+
+async function openReport(id, quiet) {
+  report = id;
+  const view = await (await fetch(`/api/reports/${id}`)).json();
+  render(view);
+  if (!quiet) { $("trace").innerHTML = ""; loadReports(); }
+}
+
+function trace(e) {
+  const t = $("trace"), d = document.createElement("div");
+  if (e.type === "step") { d.className = "step"; d.textContent = `▸ ${e.node} ${e.text || ""}`; }
+  else if (e.type === "tool_call") d.textContent = `  ${e.agent} → ${e.name}(${JSON.stringify(e.args)})`;
+  else if (e.type === "tool_result") { d.className = e.error ? "err" : "ok"; d.textContent = `  ${e.error ? "✗" : "✓"} ${e.name}: ${e.text}`; }
+  else if (["waiting","info","busy","duplicate","error","step_error"].includes(e.type)) { d.className = "err"; d.textContent = `! ${e.type}: ${e.text || e.for || ""}`; }
+  else return;
+  t.appendChild(d); t.scrollTop = 1e9;
+}
+
+async function send(text) {
+  $("send").disabled = true;
+  $("messages").insertAdjacentHTML("beforeend", `<div class="msg tenant">${esc(text)}</div><div class="notice" id="thinking">⏳ zpracovávám…</div>`);
+  const res = await fetch(`/api/reports/${report}/messages`, {
+    method: "POST", headers: {"Content-Type": "application/json", "X-Tenant-Id": tenant},
+    body: JSON.stringify({message_id: crypto.randomUUID(), text})});
+  const reader = res.body.getReader(), decoder = new TextDecoder(); let buffer = "";
+  while (true) {
+    const {value, done} = await reader.read(); if (done) break;
+    buffer += decoder.decode(value, {stream: true});
+    let i; while ((i = buffer.indexOf("\n")) >= 0) { const line = buffer.slice(0, i); buffer = buffer.slice(i + 1); if (line) trace(JSON.parse(line)); }
+  }
+  await openReport(report, true); loadReports(); $("send").disabled = false;
+}
+
+$("tenant").onchange = () => { tenant = $("tenant").value; report = null; $("messages").innerHTML = ""; loadReports(); };
+$("new").onclick = async () => {
+  const r = await (await fetch("/api/reports", {method: "POST", headers: {"X-Tenant-Id": tenant}})).json();
+  await openReport(r.report_id); $("text").focus();
+};
+$("form").onsubmit = (ev) => { ev.preventDefault(); const t = $("text").value.trim(); if (t && report) { $("text").value = ""; send(t); } };
+$("text").onkeydown = (ev) => { if (ev.key === "Enter" && !ev.shiftKey) { ev.preventDefault(); $("form").requestSubmit(); } };
+loadTenants();
+</script>
+</body>
+</html>

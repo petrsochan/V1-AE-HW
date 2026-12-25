@@ -1,0 +1,10 @@
+[
+  {"id": "T-1001", "unit_id": "A-1", "name": "Jana Dvořáková", "phone": "+420 601 111 001", "email": "jana.dvorakova@example.com"},
+  {"id": "T-1002", "unit_id": "A-2", "name": "Tomáš Beneš", "phone": "+420 601 111 002", "email": "tomas.benes@example.com"},
+  {"id": "T-1003", "unit_id": "A-3", "name": "Lucie Marková", "phone": "+420 601 111 003", "email": "lucie.markova@example.com"},
+  {"id": "T-1004", "unit_id": "A-4", "name": "Pavel Horák", "phone": "+420 601 111 004", "email": "pavel.horak@example.com"},
+  {"id": "T-2001", "unit_id": "B-1", "name": "Eva Procházková", "phone": "+420 602 222 001", "email": "eva.prochazkova@example.com"},
+  {"id": "T-2002", "unit_id": "B-2", "name": "Martin Kučera", "phone": "+420 602 222 002", "email": "martin.kucera@example.com"},
+  {"id": "T-2003", "unit_id": "B-3", "name": "Petra Veselá", "phone": "+420 602 222 003", "email": "petra.vesela@example.com"},
+  {"id": "T-2004", "unit_id": "B-4", "name": "Jiří Černý", "phone": "+420 602 222 004", "email": "jiri.cerny@example.com"}
+]

@@ -1,0 +1,19 @@
+# Jen databáze pro lokální vývoj: doménová data, checkpointy LangGraph a RAG (pgvector).
+#   docker compose up -d
+services:
+  postgres:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: repairs
+      POSTGRES_DB: repairs
+      POSTGRES_PASSWORD: ${PGPASSWORD:-repairs-local}
+    ports:
+      - "5434:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "repairs"]
+      interval: 5s
+      retries: 10
+volumes:
+  pgdata:

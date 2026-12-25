@@ -1,0 +1,9 @@
+[
+  {"id": 1, "name": "Petr Vodička", "trade": "instalater", "phone": "+420 731 000 101", "call_out_czk": 300, "hourly_czk": 600, "rating": 4.7, "buildings": ["A", "B"], "calendar_online": true},
+  {"id": 2, "name": "Jan Kohout", "trade": "instalater", "phone": "+420 731 000 102", "call_out_czk": 350, "hourly_czk": 550, "rating": 4.4, "buildings": ["B"], "calendar_online": true},
+  {"id": 3, "name": "Martin Proud", "trade": "elektrikar", "phone": "+420 731 000 201", "call_out_czk": 350, "hourly_czk": 650, "rating": 4.9, "buildings": ["A", "B"], "calendar_online": false},
+  {"id": 4, "name": "Tomáš Jiskra", "trade": "elektrikar", "phone": "+420 731 000 202", "call_out_czk": 300, "hourly_czk": 600, "rating": 4.6, "buildings": ["A", "B"], "calendar_online": true},
+  {"id": 5, "name": "Karel Teplý", "trade": "topenar", "phone": "+420 731 000 301", "call_out_czk": 500, "hourly_czk": 700, "rating": 4.8, "buildings": ["A", "B"], "calendar_online": true},
+  {"id": 6, "name": "Josef Šikula", "trade": "udrzbar", "phone": "+420 731 000 401", "call_out_czk": 250, "hourly_czk": 450, "rating": 4.5, "buildings": ["A", "B"], "calendar_online": true},
+  {"id": 7, "name": "Okna Novák s.r.o.", "trade": "udrzbar", "phone": "+420 731 000 402", "call_out_czk": 400, "hourly_czk": 650, "rating": 4.7, "buildings": ["A", "B"], "calendar_online": true}
+]

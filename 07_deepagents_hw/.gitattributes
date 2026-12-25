@@ -1,0 +1,2 @@
+# shell skripty vždy s LF - bash na CRLF selže (i v Git Bash na Windows)
+*.sh text eol=lf

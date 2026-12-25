@@ -1,0 +1,10 @@
+[
+  {"id": "A-1", "building_id": "A", "number": "1", "floor": 1, "area_m2": 48.0, "appliances": ["plynový kotel ThermoLux X24", "kuchyňská linka", "elektrický sporák"]},
+  {"id": "A-2", "building_id": "A", "number": "2", "floor": 1, "area_m2": 72.5, "appliances": ["plynový kotel ThermoLux X24", "kuchyňská linka", "myčka AquaClean D45", "plynový sporák"]},
+  {"id": "A-3", "building_id": "A", "number": "3", "floor": 2, "area_m2": 65.0, "appliances": ["plynový kotel ThermoLux X24", "kuchyňská linka", "pračka AquaClean W70"]},
+  {"id": "A-4", "building_id": "A", "number": "4", "floor": 3, "area_m2": 85.0, "appliances": ["plynový kotel ThermoLux X24", "kuchyňská linka", "myčka AquaClean D45", "pračka AquaClean W70"]},
+  {"id": "B-1", "building_id": "B", "number": "101", "floor": 1, "area_m2": 42.0, "appliances": ["kuchyňská linka", "elektrický sporák"]},
+  {"id": "B-2", "building_id": "B", "number": "102", "floor": 1, "area_m2": 58.0, "appliances": ["kuchyňská linka", "elektrický sporák", "pračka AquaClean W70"]},
+  {"id": "B-3", "building_id": "B", "number": "201", "floor": 2, "area_m2": 61.5, "appliances": ["kuchyňská linka", "indukční deska", "myčka AquaClean D45"]},
+  {"id": "B-4", "building_id": "B", "number": "202", "floor": 2, "area_m2": 77.0, "appliances": ["kuchyňská linka", "indukční deska", "myčka AquaClean D45", "pračka AquaClean W70"]}
+]

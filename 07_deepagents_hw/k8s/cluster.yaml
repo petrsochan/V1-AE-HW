@@ -1,0 +1,21 @@
+# Lokální k3d cluster pro tento projekt:
+#   k3d cluster create --config k8s/cluster.yaml
+# Uzly jsou kontejnery v Dockeru. Pod vidí počítač (FLM, LiteLLM) jako host.k3d.internal.
+apiVersion: k3d.io/v1alpha5
+kind: Simple
+metadata:
+  name: repairs                   # kubectl kontext k3d-repairs
+servers: 1
+agents: 2                         # 2 pracovní uzly: repliky backendu a MCP serveru se rozloží
+kubeAPI:                          # API na localhostu - výchozí host.docker.internal může ukazovat
+  host: "127.0.0.1"               # na nedostupnou IP (Docker Desktop na Windows)
+  hostIP: "127.0.0.1"
+  hostPort: "6550"
+image: docker.io/rancher/k3s:v1.36.4-k3s1
+options:
+  k3d:
+    wait: true
+    timeout: "300s"
+  kubeconfig:
+    updateDefaultKubeconfig: true
+    switchCurrentContext: true

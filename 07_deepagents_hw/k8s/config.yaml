@@ -1,0 +1,18 @@
+# Nastavení bez tajemství. Klíče a hesla jsou v Secret "repairs-secrets",
+# který vytváří deploy.sh z lokálního .env (do Gitu se nikdy nedostane) - viz secrets.example.yaml.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: repairs-config
+data:
+  # model: openai | anthropic | litellm | flm   (deploy.sh přepíše podle .env)
+  LLM_PROVIDER: flm
+  LLM_MODEL: ""
+  EMBEDDING_PROVIDER: ""
+  # lokální modely běží na počítači, ne v clusteru - k3d ho zpřístupní jako host.k3d.internal
+  # (Docker Desktop to přesměruje i na server na localhostu; jinde spusť FLM s --host 0.0.0.0)
+  FLM_BASE_URL: http://host.k3d.internal:13305/v1
+  LITELLM_BASE_URL: http://host.k3d.internal:24000/v1
+  # heslo není v URL - libpq ho čte z PGPASSWORD (Secret)
+  DATABASE_URL: postgresql://repairs@postgres:5432/repairs
+  MCP_URL: http://mcp-server:8030/mcp

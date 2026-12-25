@@ -1,0 +1,11 @@
+# kubectl apply -k k8s/   (Secret repairs-secrets vytváří deploy.sh z .env - v Gitu není)
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: tenant-repairs
+resources:
+  - namespace.yaml
+  - config.yaml
+  - postgres.yaml
+  - seed-job.yaml
+  - mcp-server.yaml
+  - backend.yaml

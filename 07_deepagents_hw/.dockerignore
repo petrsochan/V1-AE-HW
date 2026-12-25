@@ -1,0 +1,10 @@
+# build kontext mcp_server/Dockerfile je kořen projektu
+**/.venv
+**/__pycache__
+**/.pytest_cache
+.env
+.git
+app/
+tests/
+k8s/
+.idea
